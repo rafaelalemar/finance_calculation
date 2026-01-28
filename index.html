@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulador de Financiamento (Tabela Price)</title>
+    <style>
+        :root {
+            --primary-color: #2563eb;
+            --bg-color: #f3f4f6;
+            --text-color: #1f2937;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+        }
+
+        .container {
+            background-color: white;
+            padding: 2rem;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            width: 100%;
+            max-width: 800px;
+        }
+
+        h1 {
+            text-align: center;
+            color: var(--primary-color);
+            margin-bottom: 1.5rem;
+        }
+
+        .input-group {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .input-box {
+            display: flex;
+            flex-direction: column;
+        }
+
+        label {
+            font-size: 0.9rem;
+            font-weight: 600;
+            margin-bottom: 5px;
+        }
+
+        input {
+            padding: 10px;
+            border: 1px solid #d1d5db;
+            border-radius: 6px;
+            font-size: 1rem;
+        }
+
+        input:focus {
+            outline: none;
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.2);
+        }
+
+        button {
+            width: 100%;
+            padding: 12px;
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-size: 1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+
+        button:hover {
+            background-color: #1d4ed8;
+        }
+
+        .summary {
+            margin-top: 20px;
+            padding: 15px;
+            background-color: #e0e7ff;
+            border-radius: 8px;
+            display: flex;
+            justify-content: space-around;
+            flex-wrap: wrap;
+            gap: 10px;
+            display: none; /* Escondido inicialmente */
+        }
+
+        .summary-item {
+            text-align: center;
+        }
+
+        .summary-value {
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: var(--primary-color);
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+            font-size: 0.9rem;
+            display: none; /* Escondido inicialmente */
+        }
+
+        thead {
+            background-color: var(--primary-color);
+            color: white;
+        }
+
+        th, td {
+            padding: 10px;
+            text-align: right;
+            border-bottom: 1px solid #e5e7eb;
+        }
+
+        th:first-child, td:first-child {
+            text-align: center;
+        }
+
+        tr:nth-child(even) {
+            background-color: #f9fafb;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>Simulador de Juros</h1>
+        
+        <div class="input-group">
+            <div class="input-box">
+                <label for="valor">Valor a Financiar (R$)</label>
+                <input type="number" id="valor" placeholder="Ex: 10000">
+            </div>
+            <div class="input-box">
+                <label for="taxa">Taxa de Juros Mensal (%)</label>
+                <input type="number" id="taxa" step="0.01" placeholder="Ex: 1.5">
+            </div>
+            <div class="input-box">
+                <label for="parcelas">Número de Parcelas</label>
+                <input type="number" id="parcelas" placeholder="Ex: 12">
+            </div>
+        </div>
+
+        <button onclick="calcularSimulacao()">Calcular Tabela</button>
+
+        <div id="resumo" class="summary">
+            <div class="summary-item">
+                <div>Valor da Parcela</div>
+                <div class="summary-value" id="res-parcela">R$ 0,00</div>
+            </div>
+            <div class="summary-item">
+                <div>Total Pago</div>
+                <div class="summary-value" id="res-total">R$ 0,00</div>
+            </div>
+            <div class="summary-item">
+                <div>Total de Juros</div>
+                <div class="summary-value" id="res-juros" style="color: #dc2626;">R$ 0,00</div>
+            </div>
+        </div>
+
+        <table id="tabela-resultados">
+            <thead>
+                <tr>
+                    <th>Parcela</th>
+                    <th>Valor Prestação</th>
+                    <th>Juros</th>
+                    <th>Amortização</th>
+                    <th>Saldo Devedor</th>
+                </tr>
+            </thead>
+            <tbody>
+                <!-- Linhas serão inseridas aqui via JS -->
+            </tbody>
+        </table>
+    </div>
+
+    <script>
+        function formatarMoeda(valor) {
+            return valor.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+        }
+
+        function calcularSimulacao() {
+            // 1. Obter valores
+            const valorFinanciado = parseFloat(document.getElementById('valor').value);
+            const taxaMensal = parseFloat(document.getElementById('taxa').value) / 100;
+            const numeroParcelas = parseInt(document.getElementById('parcelas').value);
+
+            // 2. Validação básica
+            if (isNaN(valorFinanciado) || isNaN(taxaMensal) || isNaN(numeroParcelas) || valorFinanciado <= 0 || numeroParcelas <= 0) {
+                alert("Por favor, preencha todos os campos com valores válidos.");
+                return;
+            }
+
+            // 3. Cálculo da Parcela (Fórmula Tabela Price)
+            // PMT = PV * ( i * (1+i)^n ) / ( (1+i)^n - 1 )
+            const valParcela = valorFinanciado * ( (taxaMensal * Math.pow(1 + taxaMensal, numeroParcelas)) / (Math.pow(1 + taxaMensal, numeroParcelas) - 1) );
+
+            // 4. Gerar Tabela e Totais
+            let saldoDevedor = valorFinanciado;
+            let totalJuros = 0;
+            let totalPago = 0;
+            
+            const tbody = document.querySelector('#tabela-resultados tbody');
+            tbody.innerHTML = ''; // Limpar tabela anterior
+
+            for (let i = 1; i <= numeroParcelas; i++) {
+                // Cálculos do mês
+                const jurosMes = saldoDevedor * taxaMensal;
+                let amortizacao = valParcela - jurosMes;
+                
+                // Ajuste no último mês para zerar perfeitamente (devido a arredondamentos)
+                if (i === numeroParcelas) {
+                    // Na última parcela, ajustamos levemente se houver diferença de centavos
+                    // Mas na Price pura, mantemos a parcela fixa e o saldo tende a zero. 
+                    // Para visualização simples, vamos manter a lógica padrão e tratar saldo negativo como 0
+                }
+
+                saldoDevedor -= amortizacao;
+                if (saldoDevedor < 0) saldoDevedor = 0;
+
+                totalJuros += jurosMes;
+                totalPago += valParcela;
+
+                // Criar linha da tabela
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td>${i}</td>
+                    <td>${formatarMoeda(valParcela)}</td>
+                    <td>${formatarMoeda(jurosMes)}</td>
+                    <td>${formatarMoeda(amortizacao)}</td>
+                    <td>${formatarMoeda(saldoDevedor)}</td>
+                `;
+                tbody.appendChild(tr);
+            }
+
+            // 5. Exibir Resumo
+            document.getElementById('res-parcela').innerText = formatarMoeda(valParcela);
+            document.getElementById('res-total').innerText = formatarMoeda(totalPago);
+            document.getElementById('res-juros').innerText = formatarMoeda(totalJuros);
+
+            // Mostrar elementos ocultos
+            document.getElementById('resumo').style.display = 'flex';
+            document.getElementById('tabela-resultados').style.display = 'table';
+        }
+    </script>
+</body>
+</html>
